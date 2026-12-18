@@ -1,5 +1,6 @@
 name: Build and test
 on: { push: { branches: ["**"] }, workflow_dispatch: {} }
+env: { VERSION: "1.0.0" }
 permissions: { contents: write }
 concurrency: { group: "build-${{ github.ref }}", cancel-in-progress: true }
 jobs:
@@ -35,7 +36,9 @@ jobs:
           $BT/apksigner verify --print-certs PocketDay-Pro.apk | tee signature.txt; $BT/aapt2 dump badging PocketDay-Pro.apk | tee badging.txt | grep -E "^package|permission|sdkVersion|targetSdk|native-code"
           ! grep -q "android.permission.INTERNET" badging.txt
           $BT/zipalign -c -P 16 -v 4 PocketDay-Pro.apk > align.txt 2>&1 && echo "16 KB aligned" || { echo "not 16 KB aligned"; grep -i bad align.txt | head; }
-          unzip -l PocketDay-Pro.apk | grep -E "ttf|traineddata|index.android.bundle"; sha256sum PocketDay-Pro.apk PocketDay-Pro.aab | tee SHA256SUMS.txt; ls -la
+          unzip -l PocketDay-Pro.apk | grep -E "ttf|traineddata|index.android.bundle"
+          (cd .. && git archive --format=zip --prefix=PocketDay-Pro/ -o out/PocketDay-Pro-Source.zip HEAD)
+          { sha256sum PocketDay-Pro.apk PocketDay-Pro.aab PocketDay-Pro-Source.zip; echo; echo "Signing certificate:"; grep -E "certificate SHA-256" signature.txt; } | tee SHA256SUMS.txt; ls -la
       - uses: actions/upload-artifact@v4
         with: { name: "apk-${{ env.KIND }}", path: out, retention-days: 14 }
   device:
