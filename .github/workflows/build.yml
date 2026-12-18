@@ -1,6 +1,6 @@
 name: Build and test
 on: { push: { branches: ["**"] }, workflow_dispatch: {} }
-permissions: { contents: read }
+permissions: { contents: write }
 concurrency: { group: "build-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   build:
@@ -63,3 +63,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "device-${{ matrix.api }}", path: results, retention-days: 14 }
+      - if: always()
+        name: Publish results to a branch
+        uses: ./.github/actions/publish-results
+        with: { api: "${{ matrix.api }}" }

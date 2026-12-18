@@ -2,6 +2,9 @@
     <!-- The app is offline by design. This also strips the permission if any library asks for it. Only the debug build adds it, for Metro. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Added by WorkManager but not needed: no network checks and no foreground work. Reboot and wake lock stay, so reminders survive a restart. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <queries>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>

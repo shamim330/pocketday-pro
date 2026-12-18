@@ -1,0 +1,19 @@
+name: Publish test results
+description: Saves the device report and small screenshots on the branch results-API, so they can be read without downloading artifacts.
+inputs: { api: { required: true } }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -e; D=$(mktemp -d); mkdir -p results; cp -r results/. $D/
+        python3 -c "
+        import glob,os
+        from PIL import Image
+        for f in glob.glob('$D/*.png'):
+            try: i=Image.open(f).convert('RGB'); i.thumbnail((540,1200)); i.save(f[:-4]+'.jpg',quality=72)
+            except Exception as e: print('skip',f,e)
+            os.remove(f)
+        "
+        rm -f $D/*.pdf; cd $D; git init -q -b results-${{ inputs.api }}; git add -A; git -c user.name=ci -c user.email=ci@invalid commit -qm "Device results API ${{ inputs.api }} run ${{ github.run_id }}"
+        git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/results-${{ inputs.api }}

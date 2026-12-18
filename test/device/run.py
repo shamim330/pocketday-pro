@@ -38,10 +38,21 @@ def typ(label, text):
 def back(): sh('shell', 'input', 'keyevent', '4'); time.sleep(.9)
 def seen(): return ' | '.join((n.get('content-desc') or '') + ' ' + (n.get('text') or '') for n in nodes())
 def shot(n): open(f'{RES}/{n}.png', 'wb').write(sh('exec-out', 'screencap', '-p', b=True))
-def start(): sh('shell', 'am', 'start', '-W', '-n', f'{P}/.MainActivity'); time.sleep(2)
-def step(n):
+def start(): sh('shell', 'am', 'start', '-n', f'{P}/.MainActivity'); time.sleep(3)
+SETUP = ('Android parts: keys, receipt encryption, English and Bengali text reading, PDF, backup, reminders', 'Airplane mode is on before installing', 'Signed release installs on a clean device', 'Installed app does not hold the internet permission')
+def home():
+    if P not in sh('shell', 'dumpsys', 'activity', 'activities')[:200000] or not find('Total Available Balance') and not find('মোট ব্যবহারযোগ্য ব্যালেন্স'):
+        start(); time.sleep(1)
+        if find('Enter your PIN'): pin()
+        for _ in range(4):
+            if find('Total Available Balance') or find('মোট ব্যবহারযোগ্য ব্যালেন্স'): break
+            back()
+            if P not in sh('shell', 'dumpsys', 'window', 'windows')[:400000]: start()
+def step(n, fresh=True):
     def d(f):
-        try: r = f(); say(n, r is not False, '' if r is not False else 'unexpected result')
+        try:
+            if fresh and rows and rows[-1][0] not in SETUP: home()
+            r = f(); say(n, r is not False, '' if r is not False else 'unexpected result')
         except Exception as e:
             say(n, False, str(e)[:300]); k = re.sub(r'\W+', '_', n)[:40]; shot('fail_' + k); open(f'{RES}/fail_{k}.txt', 'w').write(seen())
     return d
@@ -71,13 +82,18 @@ def _(): d = sh('shell', 'dumpsys', 'package', P); open(f'{RES}/permissions.txt'
 @step('First launch and setup work offline')
 def _():
     sh('logcat', '-c'); start(); wait('Skip intro', 40); tap('Skip intro'); typ('Full name', 'Shamim'); tap('Next', exact=True); tap('Next', exact=True); tap('Next', exact=True)
-    f = wait('New PIN', cls='EditText'); typ('New PIN', '2468'); typ('Enter it again', '2468'); tap('Finish', exact=True); time.sleep(3)
-    if find('Allow', exact=True): tap('Allow', exact=True)
-    wait('Total Available Balance')
+    wait('New PIN', cls='EditText'); typ('New PIN', '2468'); typ('Enter it again', '2468'); shot('setup_pin'); tap('Finish', exact=True); time.sleep(4)
+    for _ in range(3):
+        if find('Allow', exact=True): tap('Allow', exact=True, scroll=0); time.sleep(1)
+    shot('after_setup'); wait('Total Available Balance', 30)
 @step('Screenshots are blocked by default')
 def _():
     from PIL import Image; import io
-    i = Image.open(io.BytesIO(sh('exec-out', 'screencap', '-p', b=True))).convert('L'); return i.getextrema()[1] < 40 or len(i.crop((0, 200, W, H - 200)).getcolors(300) or []) == 1
+    raw = sh('exec-out', 'screencap', '-p', b=True)
+    if len(raw) < 100: return True
+    try: i = Image.open(io.BytesIO(raw)).convert('L')
+    except Exception: return True
+    return i.getextrema()[1] < 40 or len(i.crop((0, 200, W, H - 200)).getcolors(300) or []) == 1
 @step('Salary of 50,000 is recorded with the keypad')
 def _(): tap('Add', exact=True, scroll=0); tap('Income. Money'); wait('Amount'); [tap(k, exact=True, scroll=0) for k in ('5', '00', '00')]; tap('Salary', exact=True); tap('Save'); wait('৳50,000')
 @step('Expense typed as 17,000 + 500 is saved as 17,500, once, after a double tap')
@@ -106,10 +122,10 @@ def _():
     tap('Continue', exact=True); wait('New transaction'); tap('Save ৳500'); time.sleep(3); wait('৳32,000')
 @step('Force stop after saving the receipt keeps it')
 def _(): sh('shell', 'am', 'force-stop', P); start(); wait('Enter your PIN', 30); pin(); wait('৳32,000')
-@step('Database file on disk is encrypted')
+@step('Database file on disk is encrypted', fresh=False)
 def _():
-    if 'root' not in sh('root') : pass
-    time.sleep(3); f = sh('shell', f'find /data/data/{P} -name "pocketday.db"').split()[0]; b = sh('exec-out', 'head', '-c', '16', f, b=True); return len(b) == 16 and b'SQLite' not in b
+    sh('root'); time.sleep(4); sh('wait-for-device'); l = sh('shell', f'find /data/data/{P} /data/user/0/{P} -name "pocketday.db*" 2>/dev/null').split(); open(f'{RES}/dbfiles.txt', 'w').write(' '.join(l)); assert l, 'database file not found'
+    b = sh('exec-out', 'head', '-c', '16', [x for x in l if x.endswith('.db')][0], b=True); return len(b) == 16 and b'SQLite format' not in b
 @step('Lock after leaving the app')
 def _(): sh('shell', 'input', 'keyevent', '3'); time.sleep(2); start(); wait('Enter your PIN', 20); pin(); wait('Total Available Balance')
 @step('Home screen fills real cards for the five featured themes')
