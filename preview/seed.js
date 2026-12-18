@@ -1,0 +1,8 @@
+() => { const { state, L, P } = PD; const c = state.ctx(); const T = n => n * 100, d = c.today(), k = x => c.pid + ':' + x; const m1 = d.slice(0, 8) + '01';
+ const bank = L.saveWallet(c, { name: state.t('Bank Account'), type: 'bank' }), bk = L.saveWallet(c, { name: 'bKash', type: 'bkash' }), cash = L.wallets(c)[0].id;
+ L.saveTx(c, { type: 'income', amount: T(50000), wallet_id: bank, category_id: k('salary'), date: m1, merchant: 'Salary' });
+ const E = [[7500, 'housing', 'House rent'], [4200, 'food', 'Star Kabab'], [2300, 'groceries', 'Shwapno'], [1500, 'transport', 'Uber'], [1200, 'internet', 'Netline'], [800, 'health', 'Lazz Pharma']]; let tx; E.forEach(([a, x, n], i) => { const day = d.slice(0, 8) + String(Math.max(1, Math.min(+d.slice(8), 2 + i * 3))).padStart(2, '0'); tx = L.saveTx(c, { type: 'expense', amount: T(a), wallet_id: bank, category_id: k(x), date: day, merchant: n, tags: ['home'] }); });
+ L.saveTx(c, { type: 'transfer', amount: T(4500), wallet_id: bank, to_wallet_id: cash, date: m1 }); L.saveTx(c, { type: 'transfer', amount: T(8000), wallet_id: bank, to_wallet_id: bk, date: m1 });
+ P.setMonthlyBudget(c, T(25000)); const goal = P.saveGoal(c, { name: "Cox's Bazar", icon: 'luggage', target_minor: T(40000), target_on: '2027-04-15', monthly_minor: T(5000) }); P.contribute(c, goal, T(18000));
+ P.saveRecurring(c, { name: 'Electricity bill', type: 'expense', amount_minor: T(1850), wallet_id: bank, category_id: k('utilities'), start_on: d, freq: 'monthly' }); P.saveRecurring(c, { name: 'Wi-Fi', type: 'expense', amount_minor: T(1000), wallet_id: bank, category_id: k('internet'), start_on: d.slice(0, 8) + '10', freq: 'monthly' });
+ const ids = { tx, wallet: bank, goal }; PD.core = { ids }; state.bump(); return ids; }

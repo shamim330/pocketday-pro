@@ -1,0 +1,41 @@
+import React, { useEffect, useState } from 'react';
+import { StatusBar, useColorScheme, View } from 'react-native';
+import { createNavigationContainerRef, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Feedback, Icon, Pulse, Row, Sheet, T, Tap, Btn, useMotion, useTheme } from './src/ui/kit';
+import { boot, t, useApp, watchAppState } from './src/state/app';
+import { Native } from './src/native';
+import Home from './src/screens/Home';
+import Entry from './src/screens/Entry';
+import Transactions, { Bin, TxDetail } from './src/screens/Transactions';
+import Statistics from './src/screens/Statistics';
+import Wallets, { Wallet, WalletEdit } from './src/screens/Wallets';
+import * as P from './src/screens/Planning';
+import * as U from './src/screens/Tools';
+import Profile, * as A from './src/screens/Account';
+import Scan, { Receipts } from './src/screens/Scan';
+import Onboarding, { Splash } from './src/screens/Onboarding';
+
+const Stack = createNativeStackNavigator<any>(), Tabs = createBottomTabNavigator<any>(); export const navRef = createNavigationContainerRef<any>();
+const TABS: Record<string, [string, string]> = { Home: ['house', 'Home'], Statistics: ['chart-pie', 'Statistics'], Wallets: ['wallet-cards', 'Wallets'], Profile: ['user', 'Profile'] };
+function TabBar({ state, navigation }: BottomTabBarProps) {
+  const th = useTheme(), i = useSafeAreaInsets(); const [open, set] = useState(false); const go = (r: string, p?: object) => () => { set(false); navigation.navigate(r, p); };
+  return <><View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}><Tap label={t('Add')} hint={t('Expense, income, transfer or receipt scan')} onPress={() => set(true)} style={{ position: 'absolute', right: 20, bottom: i.bottom + 88, width: 62, height: 62, borderRadius: 31, backgroundColor: th.accent, alignItems: 'center', elevation: 8, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } }}><Icon name="plus" size={30} color={th.onAccent} /></Tap><View accessibilityRole="tablist" style={{ marginHorizontal: 12, marginBottom: i.bottom + 8, flexDirection: 'row', borderRadius: 26, backgroundColor: th.panel, borderWidth: 1, borderColor: th.border, padding: 6 }}>{state.routes.map((r, n) => { const on = state.index === n, [icon, l] = TABS[r.name]; return <Tap key={r.key} role="tab" selected={on} label={t(l)} onPress={() => navigation.navigate(r.name)} style={{ flex: 1, alignItems: 'center', borderRadius: 20, paddingVertical: 7, backgroundColor: on ? th.panel2 : 'transparent' }}><Pulse on={on}><Icon name={icon} size={22} color={on ? th.accent : th.sub} /></Pulse><T v="small" b={on} c={on ? th.accent : th.sub} n={1}>{t(l)}</T></Tap>; })}</View></View>
+    <Sheet open={open} onClose={() => set(false)} title={t('Add')}><Row icon="arrow-up-right" color="#E0631B" title={t('Expense')} sub={t('Money you spent')} onPress={go('Entry', { type: 'expense' })} /><Row icon="arrow-down-left" color="#16A34A" title={t('Income')} sub={t('Money you received')} onPress={go('Entry', { type: 'income' })} /><Row icon="arrow-left-right" color="#2563EB" title={t('Transfer')} sub={t('Between your own wallets')} onPress={go('Entry', { type: 'transfer' })} /><Row icon="scan-line" color="#0891B2" title={t('Scan receipt')} sub={t('Fill in an expense from a photo')} onPress={go('Scan')} /></Sheet></>;
+}
+const Main = () => <Tabs.Navigator screenOptions={{ headerShown: false, animation: 'none', sceneStyle: { backgroundColor: 'transparent' } }} tabBar={p => <TabBar {...p} />}><Tabs.Screen name="Home" component={Home} /><Tabs.Screen name="Statistics" component={Statistics} /><Tabs.Screen name="Wallets" component={Wallets} /><Tabs.Screen name="Profile" component={Profile} /></Tabs.Navigator>;
+export const SCREENS: Record<string, React.ComponentType<any>> = { Entry, Transactions, TxDetail, Bin, Wallet, WalletEdit, Budgets: P.Budgets, BudgetEdit: P.BudgetEdit, Goals: P.Goals, Goal: P.Goal, GoalEdit: P.GoalEdit, Loans: P.Loans, Loan: P.Loan, LoanEdit: P.LoanEdit, Recurring: P.Recurring, RecurringEdit: P.RecurringEdit, Calendar: P.Calendar, Investments: P.Investments, Asset: P.Asset, AssetEdit: P.AssetEdit, Insights: U.Insights, Notifications: U.Notifications, Reports: U.Reports, Calculators: U.Calculators, Rates: U.Rates, Categories: U.Categories, Templates: U.Templates, Splits: U.Splits, SplitEdit: U.SplitEdit, Trips: U.Trips, Trip: U.Trip, TripEdit: U.TripEdit, ProfileEdit: A.ProfileEdit, Themes: A.Themes, ThemePreview: A.ThemePreview, Customize: A.Customize, Security: A.Security, Settings: A.Settings, Backup: A.Backup, Scan, Receipts };
+class Guard extends React.Component<{ children: React.ReactNode }, { bad: boolean }> { state = { bad: false }; static getDerivedStateFromError() { return { bad: true }; } render() { return this.state.bad ? <View style={{ flex: 1, justifyContent: 'center', padding: 32, gap: 16, backgroundColor: '#081426' }}><T c="#FFFFFF" v="h2" center>{t('This screen had a problem')}</T><T c="#FFFFFF" center>{t('Your records are safe. Go back and try again.')}</T><Btn title={t('Continue')} onPress={() => this.setState({ bad: false })} /></View> : this.props.children; } }
+function Root() {
+  const th = useTheme(), motion = useMotion(); const phase = useApp(s => s.phase), error = useApp(s => s.error), pid = useApp(s => s.pid), route = useApp(s => s.route); const sys = useColorScheme(); useEffect(() => { useApp.setState({ systemDark: sys === 'dark' }); }, [sys]); useEffect(() => { Native.setLightBars(!th.dark); }, [th.dark]); useEffect(() => { const h = setTimeout(boot, 350); const w = watchAppState(); return () => { clearTimeout(h); w.remove(); }; }, []);
+  const [nav, setNav] = useState(false); useEffect(() => { if (phase !== 'ready' || !route || !nav || !navRef.isReady()) return; const [n, p] = route.split(':'); useApp.setState({ route: '' }); if (n === 'Wallets') navRef.navigate('Main', { screen: 'Wallets' }); else if (SCREENS[n]) navRef.navigate(n, p ? { type: p } : undefined); }, [phase, route, nav]);
+  // Screens stay mounted under the lock, so an unfinished form is still there after unlocking. The lock covers them completely.
+  const live = phase === 'ready' || phase === 'locked'; const [seen, setSeen] = useState(''); useEffect(() => { if (phase === 'ready') setSeen(pid); }, [phase, pid]);
+  return <View style={{ flex: 1, backgroundColor: th.bg }}><StatusBar barStyle={th.dark ? 'light-content' : 'dark-content'} />{phase === 'boot' && <Splash />}{phase === 'error' && <View style={{ flex: 1, justifyContent: 'center', padding: 32, gap: 14 }}><T v="h2" center>{t('The app could not open its data')}</T><T center>{t('Your records have not been changed. Close the app and open it again. If this continues, reset and restore a backup.')}</T><T v="small" center>{error}</T><Btn title={t('Try again')} onPress={boot} /><A.ResetButton /></View>}{phase === 'onboarding' && <Onboarding />}
+    {live && (phase === 'ready' || seen === pid) && <View key={pid} style={{ flex: 1, display: phase === 'locked' ? 'none' : 'flex' }} importantForAccessibility={phase === 'locked' ? 'no-hide-descendants' : 'auto'}><NavigationContainer ref={navRef} onReady={() => setNav(true)} theme={{ ...DefaultTheme, dark: th.dark, colors: { ...DefaultTheme.colors, background: th.bg, card: th.panel, text: th.text, primary: th.accent, border: th.border } }}><Stack.Navigator screenOptions={{ headerShown: false, animation: motion ? 'slide_from_right' : 'none', contentStyle: { backgroundColor: th.bg } }}><Stack.Screen name="Main" component={Main} />{Object.entries(SCREENS).map(([n, C]) => <Stack.Screen key={n} name={n} component={C} />)}</Stack.Navigator></NavigationContainer></View>}
+    {phase === 'locked' && <A.Lock />}<Feedback /></View>;
+}
+export default function App() { return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaProvider><Guard><Root /></Guard></SafeAreaProvider></GestureHandlerRootView>; }

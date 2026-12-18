@@ -1,0 +1,63 @@
+{
+  "name": "pocketday-pro",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "icons": "node tools/icons.mjs",
+    "android": "react-native run-android",
+    "start": "react-native start",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-transform-types --disable-warning=ExperimentalWarning --import ./test/register.mjs --test test/*.test.ts",
+    "test:java": "bash test/java/run.sh"
+  },
+  "dependencies": {
+    "@op-engineering/op-sqlite": "19.0.8",
+    "@react-navigation/bottom-tabs": "7.23.0",
+    "@react-navigation/native": "7.5.4",
+    "@react-navigation/native-stack": "7.21.3",
+    "fflate": "0.8.4",
+    "react": "19.3.0",
+    "react-native": "0.89.1",
+    "react-native-gesture-handler": "3.5.1",
+    "react-native-mmkv": "4.3.2",
+    "react-native-nitro-modules": "0.37.2",
+    "react-native-reanimated": "4.8.1",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-screens": "4.31.0",
+    "react-native-svg": "15.16.2",
+    "react-native-worklets": "0.14.2",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@babel/preset-env": "^7.25.3",
+    "@babel/runtime": "^7.25.0",
+    "@react-native-community/cli": "21.1.2",
+    "@react-native-community/cli-platform-android": "21.1.2",
+    "@react-native/babel-preset": "0.89.1",
+    "@react-native/community-cli-plugin": "^0.89.1",
+    "@react-native/metro-config": "0.89.1",
+    "@react-native/typescript-config": "0.89.1",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.2.0",
+    "lucide-static": "1.94.0",
+    "react-dom": "19.3.0",
+    "react-native-web": "0.22.0",
+    "sql.js": "1.17.0",
+    "typescript": "^6.0.3"
+  },
+  "op-sqlite": {
+    "sqlcipher": true
+  },
+  "codegenConfig": {
+    "name": "PocketDaySpec",
+    "type": "modules",
+    "jsSrcsDir": "src/native",
+    "android": {
+      "javaPackageName": "com.pocketday.pro.spec"
+    }
+  },
+  "engines": {
+    "node": ">= 22.11.0"
+  }
+}

@@ -1,0 +1,43 @@
+import type { TurboModule } from 'react-native';
+import { TurboModuleRegistry } from 'react-native';
+/** Contract for the app's own Android code. React Native generates the Kotlin base class from this file. */
+export interface Spec extends TurboModule {
+  secret(name: string): string;
+  readSecret(name: string): string;
+  writeSecret(name: string, value: string): void;
+  randomHex(bytes: number): string;
+  derive(password: string, saltHex: string): Promise<string>;
+  biometricStatus(): string;
+  authenticate(title: string, subtitle: string, cancel: string): Promise<boolean>;
+  setSecure(on: boolean): void;
+  setLightBars(light: boolean): void;
+  haptic(kind: string): void;
+  takeRoute(): string;
+  createDocument(name: string, mime: string): Promise<string>;
+  openDocument(mime: string): Promise<string>;
+  openFolder(): Promise<string>;
+  createInFolder(tree: string, name: string, mime: string): Promise<string>;
+  writeText(uri: string, text: string): Promise<number>;
+  writeBase64(uri: string, data: string): Promise<number>;
+  writePdf(uri: string, reportJson: string): Promise<number>;
+  captureImage(): Promise<string>;
+  pickImages(multiple: boolean): Promise<string[]>;
+  processImage(path: string, optionsJson: string): Promise<string>;
+  recognize(path: string, languages: string): Promise<string>;
+  storeReceipt(path: string): Promise<string>;
+  loadReceipt(file: string): Promise<string>;
+  deleteReceipt(file: string): Promise<boolean>;
+  clearTemp(): void;
+  writeBackup(uri: string, json: string, filesJson: string, password: string): Promise<number>;
+  readBackup(uri: string, password: string): Promise<string>;
+  commitRestoredFiles(): Promise<number>;
+  discardRestoredFiles(): void;
+  saveLocalSnapshot(json: string, filesJson: string): Promise<number>;
+  wipeFiles(): Promise<boolean>;
+  notificationStatus(): string;
+  requestNotifications(): Promise<boolean>;
+  notifyNow(id: string, title: string, body: string, route: string, isPrivate: boolean): void;
+  scheduleReminders(json: string, isPrivate: boolean): void;
+  updateWidgets(json: string): void;
+}
+export default TurboModuleRegistry.getEnforcing<Spec>('PocketDay');

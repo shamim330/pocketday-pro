@@ -1,0 +1,65 @@
+name: Build and test
+on: { push: { branches: ["**"] }, workflow_dispatch: {} }
+permissions: { contents: read }
+concurrency: { group: "build-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npm run typecheck && npm test && npm run test:java
+      - name: Signing key
+        env: { KEY: "${{ secrets.PD_KEYSTORE_B64 }}", PW: "${{ secrets.PD_KEYSTORE_PASSWORD }}" }
+        run: |
+          if [ -n "$KEY" ]; then echo "$KEY" | base64 -d > "$RUNNER_TEMP/release.jks"; echo "PD_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"; echo "KIND=release" >> "$GITHUB_ENV"
+          else keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storepass throwaway -alias pocketday -keyalg RSA -keysize 2048 -validity 30 -dname CN=test; echo "PD_KEYSTORE_PASSWORD=throwaway" >> "$GITHUB_ENV"; echo "KIND=throwaway-key" >> "$GITHUB_ENV"; fi
+          echo "PD_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: Build
+        working-directory: android
+        run: |
+          set -e; mkdir -p ../out
+          PD_VERSION_CODE=2 ./gradlew --no-daemon :app:assembleRelease 2>&1 | tail -60; test ${PIPESTATUS[0]} -eq 0; cp app/build/outputs/apk/release/app-release.apk ../out/upgrade.apk
+          ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tail -60; test ${PIPESTATUS[0]} -eq 0
+          cp app/build/outputs/apk/release/app-release.apk ../out/PocketDay-Pro.apk; cp app/build/outputs/bundle/release/app-release.aab ../out/PocketDay-Pro.aab
+          cp app/build/outputs/apk/debug/app-debug.apk ../out/debug.apk; cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ../out/debug-test.apk
+      - name: Inspect the release
+        run: |
+          set -e; BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); cd out
+          $BT/apksigner verify --print-certs PocketDay-Pro.apk | tee signature.txt; $BT/aapt2 dump badging PocketDay-Pro.apk | tee badging.txt | grep -E "^package|permission|sdkVersion|targetSdk|native-code"
+          ! grep -q "android.permission.INTERNET" badging.txt
+          $BT/zipalign -c -P 16 -v 4 PocketDay-Pro.apk > align.txt 2>&1 && echo "16 KB aligned" || { echo "not 16 KB aligned"; grep -i bad align.txt | head; }
+          unzip -l PocketDay-Pro.apk | grep -E "ttf|traineddata|index.android.bundle"; sha256sum PocketDay-Pro.apk PocketDay-Pro.aab | tee SHA256SUMS.txt; ls -la
+      - uses: actions/upload-artifact@v4
+        with: { name: "apk-${{ env.KIND }}", path: out, retention-days: 14 }
+  device:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { api: [26, 34] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "apk-*", path: out, merge-multiple: true }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          pip install pillow
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_4
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          script: python3 test/device/run.py out results ${{ matrix.api }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "device-${{ matrix.api }}", path: results, retention-days: 14 }

@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">PocketDay Pro</string>
+    <string name="channel_reminders">রিমাইন্ডার</string>
+    <string name="private_notice">আপনার একটি রিমাইন্ডার আছে</string>
+    <string name="widget_summary">PocketDay সারসংক্ষেপ</string>
+    <string name="widget_quick">PocketDay দ্রুত যোগ</string>
+    <string name="add_expense">খরচ যোগ করুন</string>
+    <string name="add_income">আয় যোগ করুন</string>
+    <string name="total_balance">মোট ব্যালেন্স</string>
+</resources>

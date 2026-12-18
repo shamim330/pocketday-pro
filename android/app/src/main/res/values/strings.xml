@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">PocketDay Pro</string>
+    <string name="channel_reminders">Reminders</string>
+    <string name="private_notice">You have a reminder</string>
+    <string name="widget_summary">PocketDay summary</string>
+    <string name="widget_quick">PocketDay quick add</string>
+    <string name="add_expense">Add Expense</string>
+    <string name="add_income">Add Income</string>
+    <string name="total_balance">Total Balance</string>
+</resources>
