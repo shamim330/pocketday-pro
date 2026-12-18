@@ -58,6 +58,10 @@ def step(n, fresh=True):
     return d
 def keys(s):
     for c in s: tap({'+': 'Add', '00': '00'}.get(c, c), exact=True, scroll=0)
+def goto(route):
+    sh('shell', 'am', 'start', '-n', f'{P}/.MainActivity', '--es', 'com.pocketday.pro.ROUTE', route); time.sleep(2.5)
+    if find('Enter your PIN') or find('আপনার পিন লিখুন'): pin()
+    time.sleep(1.5)
 def pin(): 
     for c in '2468': tap(c, exact=True, scroll=0)
     time.sleep(2)
@@ -125,23 +129,24 @@ def _(): sh('shell', 'am', 'force-stop', P); start(); wait('Enter your PIN', 30)
 @step('Database file on disk is encrypted', fresh=False)
 def _():
     sh('root'); time.sleep(4); sh('wait-for-device'); l = sh('shell', f'find /data/data/{P} /data/user/0/{P} -name "pocketday.db*" 2>/dev/null').split(); open(f'{RES}/dbfiles.txt', 'w').write(' '.join(l)); assert l, 'database file not found'
-    b = sh('exec-out', 'head', '-c', '16', [x for x in l if x.endswith('.db')][0], b=True); return len(b) == 16 and b'SQLite format' not in b
+    b = sh('exec-out', 'head', '-c', '16', [x for x in l if x.endswith('.db')][0], b=True); open(f'{RES}/dbfiles.txt', 'a').write('\n' + b.hex() + ' ' + repr(b[:40])); return len(b) == 16 and b'SQLite format' not in b
 @step('Lock after leaving the app')
 def _(): sh('shell', 'input', 'keyevent', '3'); time.sleep(2); start(); wait('Enter your PIN', 20); pin(); wait('Total Available Balance')
 @step('Home screen fills real cards for the five featured themes')
 def _():
-    tap('Profile', exact=True, scroll=0); tap('Security', exact=True); tap('Block screenshots'); back()
+    goto('Security'); tap('Block screenshots'); back()
+    goto('Profile'); shot('screen_profile'); goto('Wallets'); shot('screen_wallets')
     for n in ('Midnight', 'Lime', 'Lagoon', 'Violet', 'Sand'):
-        tap('Home', exact=True, scroll=0); [swipe(False) for _ in range(3)]; tap('Themes', exact=True, scroll=0); tap(f'{n}. ', scroll=3); time.sleep(1); tap('Apply suggested layout'); tap('Apply', exact=True); back(); time.sleep(3.5); shot('theme_' + n.lower())
+        goto('Themes'); tap(f'{n}. ', scroll=3); time.sleep(1.5); tap('Apply suggested layout', scroll=0); tap('Apply', exact=True, scroll=0); time.sleep(1); goto('Wallets'); tap('Home', exact=True, scroll=0); time.sleep(3.5); shot('theme_' + n.lower())
+        assert '৳32,000' in seen(), n
 @step('Bengali interface')
-def _(): tap('Profile', exact=True, scroll=0); tap('Settings', exact=True, last=False, scroll=0); tap('বাংলা'); time.sleep(1.5); assert 'সেটিংস' in seen(); shot('bengali_settings'); back(); tap('হোম', exact=True, scroll=0); time.sleep(1.5); assert 'মোট ব্যবহারযোগ্য ব্যালেন্স' in seen(); shot('bengali_home')
+def _(): goto('Settings'); tap('বাংলা', scroll=0); time.sleep(1.5); assert 'সেটিংস' in seen(); shot('bengali_settings'); goto('Wallets'); tap('হোম', exact=True, scroll=0); time.sleep(2); assert 'মোট ব্যবহারযোগ্য ব্যালেন্স' in seen(); shot('bengali_home'); goto('Statistics'); shot('bengali_statistics'); goto('Wallets'); tap('হোম', exact=True, scroll=0)
 @step('All main tools open without a crash')
 def _():
     bad = []
-    for r in ('বাজেট', 'ঋণ', 'বিনিয়োগ', 'আর্থিক ক্যালেন্ডার', 'নিয়মিত পেমেন্ট', 'প্রতিবেদন', 'স্মার্ট বিশ্লেষণ', 'ক্যালকুলেটর', 'বিভাগ', 'ব্যাকআপ ও পুনরুদ্ধার'):
-        tap('প্রোফাইল', exact=True, scroll=0); tap(r, exact=True); time.sleep(1); s = seen()
-        if 'সমস্যা হয়েছে' in s or P not in sh('shell', 'dumpsys', 'window')[:2000000]: bad.append(r)
-        back()
+    for r in ('Budgets', 'Goals', 'Loans', 'Investments', 'Calendar', 'Recurring', 'Reports', 'Insights', 'Calculators', 'Categories', 'Backup', 'Receipts', 'Trips', 'Splits', 'Rates', 'Bin', 'Transactions', 'Notifications', 'Customize'):
+        goto(r); s = seen(); shot('screen_' + r.lower())
+        if 'সমস্যা হয়েছে' in s or 'had a problem' in s or len(s) < 80: bad.append(r)
     assert not bad, str(bad)
 @step('No crash in the system log')
 def _(): l = sh('logcat', '-d', '-b', 'crash,main'); open(f'{RES}/logcat.txt', 'w').write(l[-400000:]); c = [x for x in l.splitlines() if 'FATAL EXCEPTION' in x or ('Fatal signal' in x and P[:15] in x)]; assert not c, c[0]

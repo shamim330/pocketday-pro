@@ -18,7 +18,7 @@ export function history(c: Ctx, n = 6): { range: Range; income: number; expense:
 export interface Forecast { ok: boolean; months: number; expense: number; income: number; low: number; high: number; endBalance: number; balance: number; dueBills: number }
 /** Average of the last 3–6 complete months. Needs at least three; otherwise ok is false and nothing is predicted. */
 export function forecast(c: Ctx): Forecast {
-  const h = history(c), t = c.today(), m = monthRange(t, c.cfg.startDay), cur = totals(c, m); const bal = one(c.db, "SELECT COALESCE(SUM(base_minor),0) s FROM transaction_entries WHERE profile_id=? AND active=1 AND account='wallet'", [c.pid])!.s as number;
+  const h = history(c).filter(x => x.expense > 0 || x.income > 0), t = c.today(), m = monthRange(t, c.cfg.startDay), cur = totals(c, m); const bal = one(c.db, "SELECT COALESCE(SUM(base_minor),0) s FROM transaction_entries WHERE profile_id=? AND active=1 AND account='wallet'", [c.pid])!.s as number;
   const bills = dues(c, { from: addDays(m.from, -60), to: m.to }).filter(d => d.r.type === 'expense').reduce((a, d) => a + d.r.amount_minor, 0);
   if (h.length < 3) return { ok: false, months: h.length, expense: 0, income: 0, low: 0, high: 0, endBalance: 0, balance: bal, dueBills: bills };
   const avg = (k: 'income' | 'expense') => Math.round(h.reduce((a, x) => a + x[k], 0) / h.length); const e = avg('expense'), i = avg('income'); const x = h.map(z => z.expense);
@@ -48,7 +48,7 @@ export function insights(c: Ctx, dismissed: string[] = []): Insight[] {
   if (top && rows.length >= 40 && tot && top.s / tot > 0.25) add({ id: `day:${key}`, kind: 'habit', icon: 'calendar-days', tone: 'info', priority: 25, title: ['You spend most on {w}', { w: { k: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][top.w] } }], body: ['{p} of your spending falls on this day.', { p: { p: percent(top.s, tot)! } }], basis: ['Based on the last 8 weeks.'] });
   const f = forecast(c);
   if (f.ok) { add({ id: `predict:${key}`, kind: 'forecast', icon: 'trending-up', tone: 'info', priority: 42, title: ['Estimated spending this month: {a}', { a: { m: f.expense } }], body: ['Recent months ranged from {l} to {h}. This is an estimate, not a promise.', { l: { m: f.low }, h: { m: f.high } }], basis: ['Average of your last {n} complete months.', { n: f.months }] });
-    if (!mainBudget(c)) add({ id: `sugbudget:${key}`, kind: 'budget', icon: 'target', tone: 'info', priority: 48, title: ['Suggested monthly budget: {a}', { a: { m: mulDiv(f.expense, 95, 100) } }], body: ['That is 5% below your recent average of {a}.', { a: { m: f.expense } }], basis: ['Average of your last {n} complete months.', { n: f.months }] });
+    if (!mainBudget(c) && f.expense > 0) add({ id: `sugbudget:${key}`, kind: 'budget', icon: 'target', tone: 'info', priority: 48, title: ['Suggested monthly budget: {a}', { a: { m: mulDiv(f.expense, 95, 100) } }], body: ['That is 5% below your recent average of {a}.', { a: { m: f.expense } }], basis: ['Average of your last {n} complete months.', { n: f.months }] });
     if (f.endBalance < 0) add({ id: `cash:${key}`, kind: 'forecast', icon: 'trending-down', tone: 'bad', priority: 95, title: ['Your balance may run short this month'], body: ['At your usual pace you could end the month near {a}.', { a: { m: f.endBalance } }], basis: ['Current balance plus usual remaining income minus usual remaining expenses.'] }); }
   return out.sort((a, b) => b.priority - a.priority);
 }
@@ -82,7 +82,7 @@ export interface HealthPart { key: string; label: string; score: number | null; 
 export interface Health { score: number | null; parts: HealthPart[]; months: number }
 /** Each part is worth 20 points. Parts without data are left out and the rest is scaled; fewer than three parts gives no score. */
 export function health(c: Ctx): Health {
-  const h = history(c, 3), t = c.today(); const parts: HealthPart[] = []; const cl = (x: number) => Math.max(0, Math.min(20, Math.round(x)));
+  const h = history(c, 3).filter(x => x.expense > 0 || x.income > 0), t = c.today(); const parts: HealthPart[] = []; const cl = (x: number) => Math.max(0, Math.min(20, Math.round(x)));
   const inc = h.reduce((a, x) => a + x.income, 0), exp = h.reduce((a, x) => a + x.expense, 0); const sr = inc > 0 ? percent(inc - exp, inc)! : null; const none: Msg = ['Not enough data yet'];
   parts.push({ key: 'savings', label: 'Savings rate', max: 20, score: sr === null ? null : cl(sr), detail: sr === null ? none : ['You kept {p} of your income over the last {n} complete months. 20% or more earns full points.', { p: { p: sr }, n: h.length }] });
   const bs = budgets(c).filter(b => b.period === 'monthly' && h.length && b.start_on <= h[0].range.to).map(b => budgetStatus(c, b, h[0].range.to)); const kept = bs.filter(b => !b.over).length;
