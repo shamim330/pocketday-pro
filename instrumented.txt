@@ -1,0 +1,8 @@
+
+com.pocketday.pro.DeviceTest:........
+
+Time: 2.75
+
+OK (8 tests)
+
+
