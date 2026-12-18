@@ -147,11 +147,11 @@ def _():
     b = sh('exec-out', 'dd', 'if=' + [x for x in l if x.endswith('.db')][0], 'bs=16', 'count=1', b=True)[:16]; open(f'{RES}/dbfiles.txt', 'a').write('\n' + b.hex() + ' ' + repr(b[:40])); return len(b) == 16 and b'SQLite format' not in b
 @step('Lock after leaving the app')
 def _(): sh('shell', 'input', 'keyevent', '3'); time.sleep(2); start(); wait('Enter your PIN', 20); pin(); wait('Total Available Balance')
-@step('Home screen fills real cards for the five featured themes')
+@step('Home screen fills real cards for the six featured themes')
 def _():
     goto('Security'); tap('Block screenshots'); back()
     goto('Profile'); shot('screen_profile'); goto('Wallets'); shot('screen_wallets')
-    for n in ('Midnight', 'Lime', 'Lagoon', 'Violet', 'Sand'):
+    for n in ('Hologram', 'Midnight', 'Lime', 'Lagoon', 'Violet', 'Sand'):
         goto('Themes'); tap(f'{n}. ', scroll=3); time.sleep(1.5); tap('Apply suggested layout', scroll=0); tap('Apply', exact=True, scroll=0); time.sleep(1); goto('Wallets'); tap('Home', exact=True, scroll=0); time.sleep(3.5); shot('theme_' + n.lower())
         assert re.search(r'Total Available Balance.{0,40}৳[0-9]', seen()), n
 @step('Bengali interface')

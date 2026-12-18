@@ -1,5 +1,8 @@
 // Bengali text for every English key. Checked by test/i18n.test.ts.
 export const bn: Record<string, string> = {
+ "Hologram": "হলোগ্রাম",
+ "Live 3D neon look with cash flow and scan": "নগদ প্রবাহ ও স্ক্যানসহ জীবন্ত ৩ডি নিয়ন চেহারা",
+
  "Available balance": "ব্যবহারযোগ্য ব্যালেন্স",
  "Show balance": "ব্যালেন্স দেখান",
  "Hide balance": "ব্যালেন্স লুকান",
