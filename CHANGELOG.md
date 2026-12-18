@@ -4,6 +4,7 @@
 
 First release.
 
+- Glass wallet cards with an illustration for each wallet type, your own logo picture, and Add money and Transfer buttons on each card.
 - Wallets (cash, bank, bKash, Nagad, Rocket, Upay, cards, savings, custom), transfers with fees, reconciliation, archive, hidden balances.
 - Nine transaction types, calculator keypad, categories and subcategories, tags, templates, favourites, receipts, reminders, bulk changes, search, filters, recycle bin with undo.
 - Dashboard with 21 cards that can be shown, hidden and reordered; 13 themes, five with suggested layouts.

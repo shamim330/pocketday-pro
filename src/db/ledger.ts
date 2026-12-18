@@ -9,7 +9,7 @@ export const ENTRY_TYPES: TxType[] = ['expense', 'income', 'transfer', 'refund',
 export const TYPE_LABEL: Record<TxType, string> = { expense: 'Expense', income: 'Income', transfer: 'Transfer', refund: 'Refund', lending: 'Lending', borrowing: 'Borrowing', loan_repayment: 'Loan repayment', savings: 'Savings contribution', investment: 'Investment', opening: 'Opening balance', adjustment: 'Balance adjustment' };
 
 export interface Profile { id: string; name: string; kind: string; avatar: string | null; country: string; currency: string; monthly_income: number | null; salary_day: number | null }
-export interface Wallet { id: string; name: string; type: string; currency: string; color: string; icon: string; is_default: number; hide_balance: number; archived: number; balance: number; base: number }
+export interface Wallet { id: string; name: string; logo?: string | null; type: string; currency: string; color: string; icon: string; is_default: number; hide_balance: number; archived: number; balance: number; base: number }
 export interface Category { id: string; name: string; kind: 'expense' | 'income'; color: string; icon: string; is_system: number; archived: number; sort: number }
 export interface Tx {
   id: string; type: TxType; status: 'posted' | 'pending'; amount_minor: number; currency: string; rate: string; base_minor: number; to_amount_minor: number | null; fee_minor: number; interest_minor: number; direction: number;
@@ -66,7 +66,7 @@ export function wallets(c: Ctx, archived = false): Wallet[] {
   return c.db.all<Wallet>(`SELECT w.*, COALESCE((SELECT SUM(amount_minor) FROM transaction_entries e WHERE e.wallet_id=w.id AND e.active=1),0) balance, COALESCE((SELECT SUM(base_minor) FROM transaction_entries e WHERE e.wallet_id=w.id AND e.active=1),0) base FROM wallets w WHERE w.profile_id=? ${archived ? '' : 'AND w.archived=0'} ORDER BY w.archived,w.sort,w.created_at`, [c.pid]);
 }
 export const wallet = (c: Ctx, id: string) => wallets(c, true).find(w => w.id === id);
-export function saveWallet(c: Ctx, w: { id?: string; name: string; type: string; currency?: string; color?: string; icon?: string; opening?: number; opening_on?: Day; hide_balance?: boolean; is_default?: boolean; archived?: boolean }): string {
+export function saveWallet(c: Ctx, w: { id?: string; name: string; type: string; currency?: string; color?: string; icon?: string; opening?: number; opening_on?: Day; logo?: string | null; hide_balance?: boolean; is_default?: boolean; archived?: boolean }): string {
   if (!w.name.trim()) fail('Enter a wallet name');
   const def = WALLET_TYPES.find(x => x[0] === w.type) ?? WALLET_TYPES[10];
   return c.db.tx(() => {
@@ -74,7 +74,7 @@ export function saveWallet(c: Ctx, w: { id?: string; name: string; type: string;
     const id = w.id ?? uid(); const cur = w.currency ?? old?.currency ?? c.cur;
     const n = one(c.db, 'SELECT COUNT(*) n FROM wallets WHERE profile_id=? AND archived=0', [c.pid])!.n;
     if (old && cur !== old.currency && one(c.db, 'SELECT 1 x FROM transaction_entries WHERE wallet_id=? LIMIT 1', [id])) fail('Currency cannot change after records exist');
-    const row = { name: w.name.trim(), type: w.type, currency: cur, color: w.color ?? def[3], icon: w.icon ?? def[2], hide_balance: w.hide_balance === undefined ? old?.hide_balance ?? 0 : +w.hide_balance, archived: w.archived === undefined ? old?.archived ?? 0 : +w.archived, updated_at: now };
+    const row = { name: w.name.trim(), logo: w.logo === undefined ? old?.logo ?? null : w.logo, type: w.type, currency: cur, color: w.color ?? def[3], icon: w.icon ?? def[2], hide_balance: w.hide_balance === undefined ? old?.hide_balance ?? 0 : +w.hide_balance, archived: w.archived === undefined ? old?.archived ?? 0 : +w.archived, updated_at: now };
     if (old) update(c.db, 'wallets', id, row); else insert(c.db, 'wallets', { id, profile_id: c.pid, ...row, sort: n, created_at: now });
     if (w.is_default || (!old && n === 0)) { c.db.run('UPDATE wallets SET is_default=0 WHERE profile_id=?', [c.pid]); c.db.run('UPDATE wallets SET is_default=1 WHERE id=?', [id]); }
     if (w.opening !== undefined) {

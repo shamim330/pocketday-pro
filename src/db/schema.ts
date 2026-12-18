@@ -48,7 +48,8 @@ CREATE INDEX ix_rc_tx ON receipts(transaction_id);
 CREATE INDEX ix_tt_tag ON transaction_tags(tag_id);
 `;
 /** Append only. Each entry upgrades from version i to i + 1 and runs inside one transaction. */
-export const MIGRATIONS: string[] = [V1];
+const V2 = `ALTER TABLE wallets ADD COLUMN logo TEXT;`;
+export const MIGRATIONS: string[] = [V1, V2];
 export const SCHEMA_VERSION = MIGRATIONS.length;
 export const BACKUP_TABLES = ['profiles', 'settings', 'wallets', 'categories', 'subcategories', 'trips', 'savings_goals', 'loans', 'investments', 'asset_valuations', 'recurring_transactions', 'transactions', 'transaction_entries', 'tags', 'transaction_tags', 'budgets', 'goal_contributions', 'loan_payments', 'recurring_occurrences', 'receipts', 'notifications', 'templates', 'splits', 'split_members', 'exchange_rates'] as const;
 

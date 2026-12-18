@@ -1,5 +1,12 @@
 // Bengali text for every English key. Checked by test/i18n.test.ts.
 export const bn: Record<string, string> = {
+ "Available balance": "ব্যবহারযোগ্য ব্যালেন্স",
+ "Show balance": "ব্যালেন্স দেখান",
+ "Hide balance": "ব্যালেন্স লুকান",
+ "Change logo": "লোগো বদলান",
+ "Add your logo picture": "আপনার লোগোর ছবি যোগ করুন",
+ "Optional. For example, a picture of your bank’s logo from your gallery.": "ঐচ্ছিক। যেমন, গ্যালারি থেকে আপনার ব্যাংকের লোগোর ছবি।",
+
  "4-digit PIN": "৪ সংখ্যার পিন",
  "6-digit PIN": "৬ সংখ্যার পিন",
  "A category with this name already exists": "এই নামে একটি বিভাগ আগে থেকেই আছে",
