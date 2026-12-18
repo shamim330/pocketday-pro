@@ -136,7 +136,7 @@ def _():
     if not find('receipt.jpg'):
         for s in ('Show roots', ): tap(s, scroll=0)
         tap('Downloads', scroll=0); time.sleep(1.5)
-    tap('receipt.jpg', exact=True, scroll=2); wait('Read receipt', 25); tap('Read receipt'); wait('Check the details', 60); s = seen(); assert 'SHWAPNO' in s and '630' in s, 'text not read: ' + s[:200]
+    tap('receipt.jpg,', scroll=2) if find('receipt.jpg,') else tap('receipt.jpg', exact=True, scroll=2); wait('Read receipt', 25); tap('Read receipt'); wait('Check the details', 60); s = seen(); assert 'SHWAPNO' in s and '630' in s, 'text not read: ' + s[:200]
     typ_total = find('Total', cls='EditText')[0]; b = box(typ_total); touch((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); [sh('shell', 'input', 'keyevent', '67') for _ in range(8)]; sh('shell', 'input', 'text', '500'); sh('shell', 'input', 'keyevent', '111'); time.sleep(.6)
     tap('Continue', exact=True); wait('New transaction'); tap('Save ৳500'); time.sleep(3); wait('৳32,000')
 @step('Force stop after saving the receipt keeps it')
