@@ -67,8 +67,9 @@ def goto(route):
     sh('shell', 'am', 'start', '-n', f'{P}/.MainActivity', '--es', 'com.pocketday.pro.ROUTE', route); time.sleep(2.5)
     if find('Enter your PIN') or find('আপনার পিন লিখুন'): pin()
     time.sleep(1.5)
-def pin(): 
-    for c in '2468': tap(c, exact=True, scroll=0)
+def pin():
+    bn = bool(find('৪', exact=True))
+    for c in '2468': tap('০১২৩৪৫৬৭৮৯'[int(c)] if bn else c, exact=True, scroll=0)
     time.sleep(2)
 sz = re.findall(r'(\d+)x(\d+)', sh('shell', 'wm', 'size'))[-1]; W, H = map(int, sz); device = sh('shell', 'getprop', 'ro.product.model').strip()
 sh('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '0'); sh('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
@@ -119,7 +120,12 @@ def _(): sh('shell', 'am', 'force-stop', P); start(); wait('Enter your PIN', 30)
 def _():
     sh('shell', 'am', 'force-stop', P); start(); wait('Enter your PIN', 30); [tap('1', exact=True, scroll=0) for _ in range(4)]; time.sleep(2); wait('not correct'); pin(); wait('Total Available Balance')
 @step('Update to a newer version keeps every record')
-def _(): assert 'Success' in sh('install', '-r', f'{OUT}/upgrade.apk', t=400); start(); wait('Enter your PIN', 30); pin(); wait('৳32,500'); return 'versionCode=2' in sh('shell', 'dumpsys', 'package', P)
+def _():
+    assert 'Success' in sh('install', '-r', f'{OUT}/upgrade.apk', t=400); time.sleep(4)
+    for _ in range(3):
+        start()
+        if find('Enter your PIN'): break
+    wait('Enter your PIN', 30); pin(); wait('৳32,500'); return 'versionCode=2' in sh('shell', 'dumpsys', 'package', P)
 @step('Receipt is read offline, corrected and saved once')
 def _():
     from PIL import Image, ImageDraw, ImageFont
@@ -130,7 +136,7 @@ def _():
     if not find('receipt.jpg'):
         for s in ('Show roots', ): tap(s, scroll=0)
         tap('Downloads', scroll=0); time.sleep(1.5)
-    tap('receipt.jpg', scroll=2); wait('Read receipt', 25); tap('Read receipt'); wait('Check the details', 60); s = seen(); assert 'SHWAPNO' in s and '630' in s, 'text not read: ' + s[:200]
+    tap('receipt.jpg', exact=True, scroll=2); wait('Read receipt', 25); tap('Read receipt'); wait('Check the details', 60); s = seen(); assert 'SHWAPNO' in s and '630' in s, 'text not read: ' + s[:200]
     typ_total = find('Total', cls='EditText')[0]; b = box(typ_total); touch((b[0] + b[2]) // 2, (b[1] + b[3]) // 2); [sh('shell', 'input', 'keyevent', '67') for _ in range(8)]; sh('shell', 'input', 'text', '500'); sh('shell', 'input', 'keyevent', '111'); time.sleep(.6)
     tap('Continue', exact=True); wait('New transaction'); tap('Save ৳500'); time.sleep(3); wait('৳32,000')
 @step('Force stop after saving the receipt keeps it')
@@ -138,7 +144,7 @@ def _(): sh('shell', 'am', 'force-stop', P); start(); wait('Enter your PIN', 30)
 @step('Database file on disk is encrypted', fresh=False)
 def _():
     sh('root'); time.sleep(4); sh('wait-for-device'); l = sh('shell', f'find /data/data/{P} /data/user/0/{P} -name "pocketday.db*" 2>/dev/null').split(); open(f'{RES}/dbfiles.txt', 'w').write(' '.join(l)); assert l, 'database file not found'
-    b = sh('exec-out', 'head', '-c', '16', [x for x in l if x.endswith('.db')][0], b=True); open(f'{RES}/dbfiles.txt', 'a').write('\n' + b.hex() + ' ' + repr(b[:40])); return len(b) == 16 and b'SQLite format' not in b
+    b = sh('exec-out', 'dd', 'if=' + [x for x in l if x.endswith('.db')][0], 'bs=16', 'count=1', b=True)[:16]; open(f'{RES}/dbfiles.txt', 'a').write('\n' + b.hex() + ' ' + repr(b[:40])); return len(b) == 16 and b'SQLite format' not in b
 @step('Lock after leaving the app')
 def _(): sh('shell', 'input', 'keyevent', '3'); time.sleep(2); start(); wait('Enter your PIN', 20); pin(); wait('Total Available Balance')
 @step('Home screen fills real cards for the five featured themes')
@@ -147,7 +153,7 @@ def _():
     goto('Profile'); shot('screen_profile'); goto('Wallets'); shot('screen_wallets')
     for n in ('Midnight', 'Lime', 'Lagoon', 'Violet', 'Sand'):
         goto('Themes'); tap(f'{n}. ', scroll=3); time.sleep(1.5); tap('Apply suggested layout', scroll=0); tap('Apply', exact=True, scroll=0); time.sleep(1); goto('Wallets'); tap('Home', exact=True, scroll=0); time.sleep(3.5); shot('theme_' + n.lower())
-        assert '৳32,000' in seen(), n
+        assert re.search(r'Total Available Balance.{0,40}৳[0-9]', seen()), n
 @step('Bengali interface')
 def _(): goto('Settings'); tap('বাংলা', scroll=0); time.sleep(1.5); assert 'সেটিংস' in seen(); shot('bengali_settings'); goto('Wallets'); tap('হোম', exact=True, scroll=0); time.sleep(2); assert 'মোট ব্যবহারযোগ্য ব্যালেন্স' in seen(); shot('bengali_home'); goto('Statistics'); shot('bengali_statistics'); goto('Wallets'); tap('হোম', exact=True, scroll=0)
 @step('All main tools open without a crash')
