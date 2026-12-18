@@ -4,11 +4,16 @@ OUT, RES, API = sys.argv[1], sys.argv[2], int(sys.argv[3]); os.makedirs(RES, exi
 def sh(*a, t=120, b=False):
     r = subprocess.run(['adb', *a], capture_output=True, timeout=t); return r.stdout if b else (r.stdout + r.stderr).decode('utf8', 'replace')
 def say(n, ok, note=''): rows.append((n, ok, note)); print(('PASS ' if ok else 'FAIL ') + n, note if not ok else '', flush=True)
-def nodes():
+def nodes(depth=0):
     for _ in range(4):
         sh('shell', 'uiautomator', 'dump', '/sdcard/u.xml'); x = sh('exec-out', 'cat', '/sdcard/u.xml', b=True)
-        try: return [n.attrib for n in ET.fromstring(x).iter('node')]
-        except ET.ParseError: time.sleep(1)
+        try: r = [n.attrib for n in ET.fromstring(x).iter('node')]
+        except ET.ParseError: time.sleep(1); continue
+        # A slow emulator sometimes shows "<system app> isn't responding" over everything. Waiting is the safe answer.
+        if depth < 3 and any("isn't responding" in (n.get('text') or '') for n in r):
+            w = [n for n in r if (n.get('text') or '') == 'Wait']
+            if w: b = list(map(int, re.findall(r'\d+', w[0]['bounds']))); sh('shell', 'input', 'tap', str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)); time.sleep(2); return nodes(depth + 1)
+        return r
     return []
 box = lambda n: list(map(int, re.findall(r'\d+', n['bounds'])))
 def find(s, exact=False, cls=None):
@@ -66,7 +71,11 @@ def pin():
     for c in '2468': tap(c, exact=True, scroll=0)
     time.sleep(2)
 sz = re.findall(r'(\d+)x(\d+)', sh('shell', 'wm', 'size'))[-1]; W, H = map(int, sz); device = sh('shell', 'getprop', 'ro.product.model').strip()
-sh('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '0')
+sh('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '0'); sh('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')
+for _ in range(60):  # let the launcher settle after boot before testing
+    if sh('shell', 'getprop', 'sys.boot_completed').strip() == '1': break
+    time.sleep(2)
+time.sleep(25 if API >= 30 else 5); nodes()
 
 @step('Android parts: keys, receipt encryption, English and Bengali text reading, PDF, backup, reminders')
 def _():
